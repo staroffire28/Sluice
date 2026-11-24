@@ -535,6 +535,7 @@
   <data name="Page.Settings.Alerts.LastDelivery.Failed" xml:space="preserve"><value>{0}: no se pudo entregar la alerta {1} ({2}). Las alertas no llegan mientras el webhook falle.</value></data>
   <data name="Page.Settings.Alerts.LastDelivery.LastSuccess" xml:space="preserve"><value>Última entrega correcta: {0}.</value></data>
   <data name="Page.Settings.Alerts.LastDelivery.NeverSucceeded" xml:space="preserve"><value>Todavía no ha habido ninguna entrega correcta.</value></data>
+  <data name="Page.Settings.Alerts.LastDelivery.Queued" xml:space="preserve"><value>Hay {0:N0} alerta(s) esperando reenvío al webhook. Las que no lleguen se descartan a las 24 h de su primer fallo.</value></data>
   <data name="Page.Settings.Deadman" xml:space="preserve"><value>Monitor externo (dead-man)</value></data>
   <data name="Page.Settings.Deadman.NotConfigured" xml:space="preserve"><value>Sin configurar: define DEADMAN_PING_URL para que un monitor externo detecte cuándo el scheduler deja de funcionar.</value></data>
   <data name="Page.Settings.Deadman.Waiting" xml:space="preserve"><value>Configurado; todavía no ha habido ningún ping desde que arrancó el portal.</value></data>

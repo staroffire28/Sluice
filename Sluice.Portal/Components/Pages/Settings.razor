@@ -97,6 +97,11 @@
                             : L["Page.Settings.Alerts.LastDelivery.NeverSucceeded"])
                     </FluentMessageBar>
                 }
+                @* El Panel solo dice cuántas hay mientras la última entrega falla; aquí, siempre que haya. *@
+                @if (_alertsQueued > 0)
+                {
+                    <p class="field-hint" data-testid="settings-alert-queued">@L["Page.Settings.Alerts.LastDelivery.Queued", _alertsQueued]</p>
+                }
             </div>
 
             @* Ping al monitor externo al final de cada poll sano del scheduler (DEADMAN_PING_URL). *@
@@ -251,6 +256,7 @@
     private bool _testingAlert;
     private AlertDeliveryResult? _testResult;
     private AlertDeliveryStatus? _delivery;
+    private int _alertsQueued;
     private DateTimeOffset? _lastPoll;
     private bool _schedulerStale;
     private double _staleAfterMinutes;
@@ -269,6 +275,7 @@
     protected override void OnInitialized()
     {
         _delivery = DeliveryStatusStore.Get();
+        _alertsQueued = AlertService.QueuedAlerts();
         _unreadable = !SettingsStore.TryGet(out var settings);
         _pollMinutes = settings.SchedulerPollMinutes;
         _leaseSeconds = settings.TaskLeaseSeconds;
