@@ -44,7 +44,7 @@ public static class ParquetConsolidator
         foreach (var open in sourcesNewestFirst.Concat(keyOnlySources ?? []))
         {
             await using var stream = await open(cancellationToken);
-            await foreach (var (id, wm, version) in ParquetMaterializer.ReadKeyWatermarksAsync(stream, idCol, wmCol, versionCol, cancellationToken))
+            await foreach (var (id, wm, version) in ParquetMaterializer.ReadKeyWatermarksAsync(stream, idCol, wmCol, versionCol, cancellationToken, maxWatermark.Reserve))
             {
                 if (!maxWatermark.Max(id, ParseWatermark(wm), ParseVersion(version)))
                 {
@@ -137,12 +137,25 @@ public static class ParquetConsolidator
         private readonly Dictionary<Guid, (long Ticks, long Version)> _guids = new();
         private readonly Dictionary<string, (long Ticks, long Version)> _texts = new(StringComparer.OrdinalIgnoreCase);
 
+        // Filas del fichero que se empieza a leer, pendientes de reservar: con la primera clave se sabe
+        // en qué mapa van (Guid o texto). Así el mapa no crece a saltos (copiándose entero en cada uno)
+        // al leer el consolidado de una tabla grande.
+        private long _pendingRows;
+
+        // Solo un fichero al menos tan grande como lo ya leído (el consolidado previo en un incremental,
+        // el snapshot inicial en un Force) reserva, y lo ya leído más sus filas: sumar las de todos los
+        // snapshots de un Force, que repiten Ids, reservaría más que las claves distintas.
+        public void Reserve(long rows) => _pendingRows = rows >= Count ? rows : 0;
+
+        private int Count => _guids.Count + _texts.Count;
+
         // false si la fila no trae Id.
         public bool Max(object? id, DateTimeOffset? watermark, long? version)
         {
             var stamp = Stamp(watermark, version);
             if (TryGuid(id, out var guid))
             {
+                ReservePending(_guids);
                 ref var slot = ref CollectionsMarshal.GetValueRefOrAddDefault(_guids, guid, out var exists);
                 slot = exists && slot.CompareTo(stamp) >= 0 ? slot : stamp;
                 return true;
@@ -154,6 +167,7 @@ public static class ParquetConsolidator
                 return false;
             }
 
+            ReservePending(_texts);
             ref var textSlot = ref CollectionsMarshal.GetValueRefOrAddDefault(_texts, text, out var textExists);
             textSlot = textExists && textSlot.CompareTo(stamp) >= 0 ? textSlot : stamp;
             return true;
@@ -180,6 +194,16 @@ public static class ParquetConsolidator
             }
 
             return _texts.Remove(text);
+        }
+
+        private void ReservePending<TKey>(Dictionary<TKey, (long Ticks, long Version)> map)
+            where TKey : notnull
+        {
+            if (_pendingRows > 0)
+            {
+                map.EnsureCapacity((int)Math.Min(Array.MaxLength, map.Count + _pendingRows));
+                _pendingRows = 0;
+            }
         }
 
         // Orden lexicográfico de la tupla: manda el watermark; la versión solo desempata.
