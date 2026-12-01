@@ -308,7 +308,8 @@ public sealed class AlertService
         }
     }
 
-    // Cuántas alertas esperan en la cola de reenvío (0 si no se puede leer); lo muestra el Panel.
+    // Cuántas alertas esperan en la cola de reenvío (0 si no se puede leer); lo muestran el Panel
+    // (mientras la entrega falla) y Ajustes.
     public int QueuedAlerts()
     {
         try
