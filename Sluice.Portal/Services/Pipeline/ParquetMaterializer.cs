@@ -126,14 +126,17 @@ public static class ParquetMaterializer
 
     // Proyección de Id + Watermark (+ versión, si se pide y existe) para la pasada 1 del
     // consolidador: lee solo esas columnas (columnar = barato) sin materializar las filas anchas.
+    // onRowCount: recibe las filas del fichero, que vienen en el pie ya leído, antes de la primera.
     public static async IAsyncEnumerable<(object? Id, object? Watermark, object? Version)> ReadKeyWatermarksAsync(
         Stream source,
         string idColumn,
         string watermarkColumn,
         string? versionColumn = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default,
+        Action<long>? onRowCount = null)
     {
         await using var reader = await ParquetReader.CreateAsync(source, cancellationToken: cancellationToken);
+        onRowCount?.Invoke(reader.Metadata?.NumRows ?? 0);
         var idField = reader.Schema.DataFields.FirstOrDefault(f => string.Equals(f.Name, idColumn, StringComparison.OrdinalIgnoreCase));
         var wmField = reader.Schema.DataFields.FirstOrDefault(f => string.Equals(f.Name, watermarkColumn, StringComparison.OrdinalIgnoreCase));
         var versionField = versionColumn is null
