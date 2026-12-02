@@ -18,7 +18,7 @@ See the [user guide](docs/guia-usuario/README.md) for how to run the portal.
 
 - Open an issue first for large changes so we can agree on the approach.
 - Keep each PR focused on one change.
-- Make sure `dotnet build` succeeds before pushing.
+- Make sure `dotnet build` succeeds and the tests pass before pushing. CI runs them against a real SQL Server; locally on Windows, `pwsh Sluice.Portal.Tests/run-all-tests.ps1` does the same with Docker (see the script header for details).
 - Never commit secrets: `.env` and `appsettings.Development.json` are ignored on purpose.
 
 ## License
