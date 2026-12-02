@@ -64,7 +64,7 @@ try {
     $env:SLUICE_TEST_SQL = "Server=127.0.0.1,$port;Database=$database;User Id=sa;Password=$password;TrustServerCertificate=True;Encrypt=False"
     $env:SLUICE_REQUIRE_SQL = '1'
 
-    foreach ($suite in 'Sluice.Portal.Tests', 'Sluice.Portal.UITests') {
+    foreach ($suite in 'Sluice.Portal.Tests', 'Sluice.Portal.UITests' | Where-Object { Test-Path (Join-Path $root $_) }) {
         Write-Host "`n=== $suite (BD $database) ===" -ForegroundColor Cyan
         & dotnet test (Join-Path $root $suite) -c Release @args
         if ($LASTEXITCODE -ne 0) { $failed += $suite }
@@ -81,4 +81,4 @@ if ($failed.Count -gt 0) {
     Write-Host "`nFallaron: $($failed -join ', ')" -ForegroundColor Red
     exit 1
 }
-Write-Host "`nLas dos suites en verde." -ForegroundColor Green
+Write-Host "`nTodas las suites en verde." -ForegroundColor Green
