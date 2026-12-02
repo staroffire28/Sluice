@@ -1,5 +1,5 @@
-# Ejecuta Sluice.Portal.Tests y Sluice.Portal.UITests con un SQL Server real, para que ningún
-# [SqlFact] se salte (SLUICE_REQUIRE_SQL=1 convierte el skip en fallo).
+# Ejecuta Sluice.Portal.Tests y Sluice.Portal.UITests (las que existan) con un SQL Server real,
+# para que ningún [SqlFact] se salte (SLUICE_REQUIRE_SQL=1 convierte el skip en fallo).
 #
 # - Levanta un SQL de tests compartido (proyecto compose `sluice-testsql`, aparte del stack
 #   `sluice`) con docker-compose.sql.yml. Es idempotente: si ya está arriba, no hace nada.
