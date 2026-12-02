@@ -26,9 +26,11 @@ public interface IParquetStore
     Task UploadTextAsync(string blobPath, string content, CancellationToken cancellationToken = default);
     Task<string?> ReadTextAsync(string blobPath, CancellationToken cancellationToken = default);
 
-    // Renombra un fichero (parquet o texto). El destino no debe existir: quien llama lo garantiza,
-    // porque si ADLS sobrescribe o falla en ese caso no forma parte del contrato. AdlsClient y
-    // LocalParquetStore lo hacen atómico; por defecto copia y borra, para los dobles de test.
+    // Renombra un fichero (parquet o texto). El destino no debe existir: quien llama lo garantiza
+    // (publicar y restaurar archivan antes el vigente), porque cada store hace algo distinto si existe:
+    // ADLS lo sobrescribe sin error (comprobado contra una cuenta real), LocalParquetStore falla
+    // (File.Move sin sobrescribir) y el de por defecto lo sobrescribe. AdlsClient y LocalParquetStore
+    // lo hacen atómico; por defecto copia y borra, para los dobles de test.
     async Task MoveAsync(string fromPath, string toPath, CancellationToken cancellationToken = default)
     {
         await using (var content = await OpenParquetReadAsync(fromPath, cancellationToken))
