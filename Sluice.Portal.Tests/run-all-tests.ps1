@@ -6,6 +6,8 @@
 # - Crea una base de datos única por ejecución y la borra al final, así varias sesiones o
 #   worktrees pueden correr a la vez sin pisarse las tablas.
 # - Compila contra el código del repo donde vive el script (../Sluice.Portal).
+# - Las UI tests necesitan Chromium una vez: compila en Release y ejecuta
+#   pwsh Sluice.Portal.UITests/bin/Release/net10.0/playwright.ps1 install chromium
 #
 # La contraseña de sa se genera la primera vez y se guarda fuera del repo (en
 # %LOCALAPPDATA%\Sluice\testsql-sa.txt): el volumen del contenedor la conserva, así que tiene que

@@ -19,6 +19,7 @@ See the [user guide](docs/guia-usuario/README.md) for how to run the portal.
 - Open an issue first for large changes so we can agree on the approach.
 - Keep each PR focused on one change.
 - Make sure `dotnet build` succeeds and the tests pass before pushing. CI runs them against a real SQL Server; locally on Windows, `pwsh Sluice.Portal.Tests/run-all-tests.ps1` does the same with Docker (see the script header for details).
+- The UI tests (Sluice.Portal.UITests) need Chromium once: build in Release, then run `pwsh Sluice.Portal.UITests/bin/Release/net10.0/playwright.ps1 install chromium`; their layout checks are calibrated for Windows (Segoe UI).
 - Never commit secrets: `.env` and `appsettings.Development.json` are ignored on purpose.
 
 ## License
