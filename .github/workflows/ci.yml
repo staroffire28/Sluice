@@ -52,3 +52,24 @@ jobs:
 
       - name: Test
         run: dotnet test Sluice.Portal.Tests -c Release
+
+  # Sluice.Portal.UITests: lanzan el portal compilado y lo recorren con Chromium headless
+  # (Playwright). No necesitan SQL: cada test siembra su propio DATA_DIR temporal. Van en
+  # Windows porque los tests de maquetación miden anchos con Segoe UI, la fuente del portal.
+  ui-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        run: dotnet build Sluice.Portal.UITests -c Release
+
+      - name: Install Chromium
+        run: pwsh Sluice.Portal.UITests/bin/Release/net10.0/playwright.ps1 install chromium --with-deps
+
+      - name: Test
+        run: dotnet test Sluice.Portal.UITests -c Release --no-build
