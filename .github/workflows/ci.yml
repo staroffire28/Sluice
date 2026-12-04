@@ -58,6 +58,7 @@ jobs:
   # Windows porque los tests de maquetación miden anchos con Segoe UI, la fuente del portal.
   ui-test:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -72,4 +73,13 @@ jobs:
         run: pwsh Sluice.Portal.UITests/bin/Release/net10.0/playwright.ps1 install chromium --with-deps
 
       - name: Test
-        run: dotnet test Sluice.Portal.UITests -c Release --no-build
+        env:
+          UITEST_APP_LOG: ${{ runner.temp }}/uitest-app.log
+        run: dotnet test Sluice.Portal.UITests -c Release --no-build --blame-hang --blame-hang-timeout 3m --logger "console;verbosity=normal"
+
+      - name: Print portal log
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'uitest-app.log'
+          if (Test-Path $log) { Get-Content $log -Tail 300 }
