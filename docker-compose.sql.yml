@@ -1,0 +1,31 @@
+# SQL Server para desarrollo en un contenedor, junto al stack Linux. Opcional: se suma con
+#   docker compose -f docker-compose.linux.yml -f docker-compose.sql.yml up -d
+#
+# - Conexión de destino en el portal: host `sql`, usuario `sa` (la red de compose resuelve el
+#   nombre del servicio; puerto 1433 por defecto).
+# - SSMS desde el host: servidor `127.0.0.1,14330` (SQL_HOST_PORT). Solo escucha en el
+#   loopback del host; el 1433 queda libre para un SQL Server local.
+# - En .env: MSSQL_ACCEPT_EULA=Y (aceptas la licencia de SQL Server; sin licencia de
+#   producción corre como edición Developer, solo para desarrollo y pruebas) y
+#   MSSQL_SA_PASSWORD (8+ caracteres con 3 de: mayúsculas, minúsculas, números, símbolos).
+# - Los datos viven en el volumen sql-data: sobreviven a `down`, no a `down -v`.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${MSSQL_ACCEPT_EULA:?Define MSSQL_ACCEPT_EULA=Y en .env para aceptar la licencia de SQL Server}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${SQL_HOST_PORT:-14330}:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  sql-data:

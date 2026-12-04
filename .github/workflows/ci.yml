@@ -23,3 +23,63 @@ jobs:
 
       - name: Build
         run: dotnet build Sluice.Portal.sln --no-restore -c Release
+
+  # Sluice.Portal.Tests con un SQL Server real: con CI=true los [SqlFact] fallan si falta
+  # SLUICE_TEST_SQL, así el MERGE nunca queda sin cobertura en silencio. La contraseña de sa se
+  # genera en cada ejecución, se enmascara en el log y solo vive en este runner.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Start SQL Server
+        run: |
+          set -euo pipefail
+          SA_PASSWORD="Aa1_$(openssl rand -hex 16)"
+          echo "::add-mask::$SA_PASSWORD"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD"             -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          sqlcmd() { docker exec sql bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b "$@"' _ "$@"; }
+          for _ in $(seq 1 60); do
+            if sqlcmd -Q 'SELECT 1' -o /dev/null; then break; fi
+            sleep 2
+          done
+          sqlcmd -Q 'CREATE DATABASE sluice_test'
+          echo "SLUICE_TEST_SQL=Server=127.0.0.1,1433;Database=sluice_test;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True;Encrypt=False" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test Sluice.Portal.Tests -c Release
+
+  # Sluice.Portal.UITests: lanzan el portal compilado y lo recorren con Chromium headless
+  # (Playwright). No necesitan SQL: cada test siembra su propio DATA_DIR temporal. Van en
+  # Windows porque los tests de maquetación miden anchos con Segoe UI, la fuente del portal.
+  ui-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        run: dotnet build Sluice.Portal.UITests -c Release
+
+      - name: Install Chromium
+        run: pwsh Sluice.Portal.UITests/bin/Release/net10.0/playwright.ps1 install chromium --with-deps
+
+      - name: Test
+        env:
+          UITEST_APP_LOG: ${{ runner.temp }}/uitest-app.log
+        run: dotnet test Sluice.Portal.UITests -c Release --no-build --blame-hang --blame-hang-timeout 3m --logger "console;verbosity=normal"
+
+      - name: Print portal log
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'uitest-app.log'
+          if (Test-Path $log) { Get-Content $log -Tail 300 }
